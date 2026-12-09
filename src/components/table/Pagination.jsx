@@ -22,7 +22,7 @@ const Pagination = ({ page, setPage, pageSize, setPageSize, totalItems, totalPag
   const buttonClass = "grid h-9 min-w-9 place-items-center rounded-md border border-slate-200 bg-white px-2 text-slate-600 transition hover:border-yard-green/50 hover:bg-emerald-50 hover:text-yard-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yard-green/40 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:border-slate-200 disabled:hover:bg-white";
   return (
     <nav aria-label="Table pagination" className="flex flex-col gap-3 border-t border-slate-200 bg-yard-fog/70 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-row items-center justify-between gap-3 text-xs font-medium text-slate-500 lg:justify-start">
+      <div className="otli-pagination-meta flex flex-row items-center justify-between gap-3 text-xs font-medium text-slate-500 lg:justify-start">
         <span className="shrink-0">
           Showing <strong className="text-yard-navy">{totalItems > 0 ? startItem : 0}-{endItem}</strong> of <strong className="text-yard-navy">{Number(totalItems || 0).toLocaleString()}</strong>
         </span>

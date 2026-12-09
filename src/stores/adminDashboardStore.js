@@ -24,6 +24,11 @@ let latestRequest = 0;
 
 export const useAdminDashboardStore = create((set, get) => ({
   period: "daily",
+  yardId: "",
+  setYardId: (yardId) => {
+    set({ yardId, metrics: emptyMetrics, bookingSummary: {}, trend: { granularity: "hour", series: [] } });
+    return get().fetchDashboard();
+  },
   customRange: { startDate: "", endDate: "" },
   metrics: emptyMetrics,
   bookingSummary: {},
@@ -57,6 +62,7 @@ export const useAdminDashboardStore = create((set, get) => ({
     const params = period === "custom"
       ? { period, startDate: customRange.startDate, endDate: customRange.endDate }
       : { period };
+    params.yardId = get().yardId || "";
     const request = ++latestRequest;
     set({ loading: true, error: "", period });
 

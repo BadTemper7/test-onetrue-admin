@@ -1,3 +1,4 @@
+import SecureFileLink from "../../lib/SecureFileLink";
 import { TableToolbar, TableSearchField, TableStatusTabs } from "../../components/table/TableToolbar";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -621,8 +622,8 @@ const AdminClients = () => {
       <Alert type="error">{error}</Alert>
 
       {/* Hero + stats */}
-      <div>
-        <section className="otli-client-verification-hero relative overflow-hidden rounded-3xl bg-yard-navy px-5 pb-16 pt-6 text-white md:px-10 md:pb-20 md:pt-10">
+      <div className="space-y-4">
+        <section className="otli-client-verification-hero relative overflow-hidden rounded-3xl bg-yard-navy px-5 py-6 text-white md:px-8 md:py-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl"
@@ -654,7 +655,7 @@ const AdminClients = () => {
           </div>
         </section>
 
-        <div className="otli-client-verification-kpis relative z-10 -mt-10 mx-2 grid grid-cols-3 gap-2 md:-mt-12 md:mx-8 md:gap-4">
+        <div className="otli-client-verification-kpis grid grid-cols-3 gap-3 md:gap-4">
           <StatCard
             icon={Clock3}
             tone="amber"
@@ -804,7 +805,7 @@ const AdminClients = () => {
                     <div className="flex max-w-[240px] flex-wrap gap-1.5">
                       {(client.documents || []).length > 0 ? (
                         client.documents.map((doc) => (
-                          <a
+                          <SecureFileLink
                             key={doc.publicId}
                             className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-700"
                             href={resolveFileUrl(doc.secureUrl || doc.url)}
@@ -813,7 +814,7 @@ const AdminClients = () => {
                           >
                             <FileText size={12} aria-hidden="true" />
                             {doc.label}
-                          </a>
+                          </SecureFileLink>
                         ))
                       ) : (
                         <span className="text-xs text-slate-400">
@@ -968,7 +969,7 @@ const AdminClients = () => {
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {(client.documents || []).length > 0 ? (
                       client.documents.map((doc) => (
-                        <a
+                        <SecureFileLink
                           key={doc.publicId}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                           href={resolveFileUrl(doc.secureUrl || doc.url)}
@@ -981,7 +982,7 @@ const AdminClients = () => {
                             className="text-slate-400"
                           />
                           {doc.label}
-                        </a>
+                        </SecureFileLink>
                       ))
                     ) : (
                       <span className="text-xs text-slate-400">
@@ -1303,7 +1304,7 @@ const AdminClients = () => {
                       <ul className="grid gap-2 sm:grid-cols-2">
                         {selectedClient.documents.map((doc) => (
                           <li key={doc.publicId}>
-                            <a
+                            <SecureFileLink
                               href={resolveFileUrl(doc.secureUrl || doc.url)}
                               target="_blank"
                               rel="noreferrer"
@@ -1320,7 +1321,7 @@ const AdminClients = () => {
                                   Opens in a new tab
                                 </span>
                               </span>
-                            </a>
+                            </SecureFileLink>
                           </li>
                         ))}
                       </ul>

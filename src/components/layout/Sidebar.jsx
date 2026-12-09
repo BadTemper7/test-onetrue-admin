@@ -100,7 +100,7 @@ const Sidebar = ({ isOpen, isMobileOpen, toggleMobile, onClose }) => {
       icon: FiMapPin,
       key: "yard",
       children: [
-        { name: "Yard area setup", path: "/yard/area-setup", icon: FiGrid },
+        { name: "Yard & area setup", path: "/yard/area-setup", icon: FiGrid },
         { name: "Inventory", path: "/yard/inventory", icon: FiBox },
         {
           name: "Storage monitoring",

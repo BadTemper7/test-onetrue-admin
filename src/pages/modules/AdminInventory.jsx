@@ -1,3 +1,4 @@
+import SecureFileLink from "../../lib/SecureFileLink";
 import { TableToolbar, TableSearchField, TableFilterButton } from "../../components/table/TableToolbar";
 import OperationalRecordCard, { RecordCardField } from "../../components/table/OperationalRecordCard"
 import FilterDropdownPortal from "../../components/table/FilterDropdownPortal"
@@ -192,7 +193,7 @@ const LocationModal = ({ open, container, areas, blocks, slots, loadingBlocks, l
             <select className="input" name="areaId" value={form.areaId} onChange={(event) => onAreaChange(event.target.value)} required>
               <option value="">Select area</option>
               {areas.map((area) => (
-                <option key={area.id} value={area.id}>{area.name} • {area.availableSlots ?? 0} TEU available</option>
+                <option key={area.id} value={area.id}>{area.yardName ? `${area.yardName} / ` : ""}{area.name} • {area.availableSlots ?? 0} TEU available</option>
               ))}
             </select>
           </Field>
@@ -544,7 +545,7 @@ const LegacyContainerModal = ({ open, areas, onClose, onCreated }) => {
                 <Field label="Yard Area *" hint="Choose the yard area and the system will show all available Bay, Row, and Tier positions.">
                   <select className="input" value={form.areaId} onChange={(event) => loadAreaSlots(event.target.value)} required>
                     <option value="">Select yard area</option>
-                    {areas.map((area) => <option key={area.id} value={area.id}>{area.name} • {area.availableSlots ?? 0} TEU available</option>)}
+                    {areas.map((area) => <option key={area.id} value={area.id}>{area.yardName ? `${area.yardName} / ` : ""}{area.name} • {area.availableSlots ?? 0} TEU available</option>)}
                   </select>
                 </Field>
               </div>
@@ -1524,7 +1525,7 @@ const AdminInventory = () => {
                     <Field label="Area">
                       <select className="input" value={selectedAreaId} onChange={(event) => setSelectedAreaId(event.target.value)}>
                         <option value="">All assigned areas</option>
-                        {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                        {areas.map((area) => <option key={area.id} value={area.id}>{area.yardName ? `${area.yardName} / ` : ""}{area.name}</option>)}
                       </select>
                     </Field>
                     <Field label="Status">
@@ -1692,9 +1693,9 @@ const AdminInventory = () => {
                   <div className="text-xs font-black uppercase tracking-wide text-slate-500">Supporting Documents</div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {selectedContainer.documents.map((document, index) => (
-                      <a key={`${document.publicId || document.url}-${index}`} href={resolveFileUrl(document.secureUrl || document.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black text-emerald-700 hover:bg-emerald-50">
+                      <SecureFileLink key={`${document.publicId || document.url}-${index}`} href={resolveFileUrl(document.secureUrl || document.url)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black text-emerald-700 hover:bg-emerald-50">
                         <Upload size={14} /> {document.label || document.fileName || `Document ${index + 1}`}
-                      </a>
+                      </SecureFileLink>
                     ))}
                   </div>
                 </div>

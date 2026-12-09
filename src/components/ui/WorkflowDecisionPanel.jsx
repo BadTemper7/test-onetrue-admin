@@ -26,7 +26,7 @@ const WorkflowDecisionPanel = ({
   const canApprove = Boolean(approveLabel && typeof onApprove === "function")
 
   return (
-    <section className={`overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-sm ${className}`}>
+    <section className={`otli-workflow-panel overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-sm ${className}`}>
       <div className="flex items-start gap-4 border-b border-slate-200 bg-gradient-to-r from-slate-50 to-white p-5">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100">
           <Icon size={20} aria-hidden="true" />
@@ -38,7 +38,7 @@ const WorkflowDecisionPanel = ({
         </div>
       </div>
 
-      <div className="space-y-5 p-5">
+      <div className="space-y-5 p-3 sm:p-5">
         {children}
 
         {canReject && (
@@ -63,7 +63,7 @@ const WorkflowDecisionPanel = ({
       </div>
 
       {(canApprove || canReject || secondaryActions) && (
-        <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="otli-workflow-actions flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {canReject && (
               <button

@@ -128,7 +128,7 @@ const AvailableSlotPicker = ({
         </span>
       </div>
 
-      <div className="mt-4 grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="otli-slot-grid mt-4 grid max-h-80 gap-2 overflow-y-auto p-1">
         {availableSlots.map((slot) => {
           const selected = selectedKey === slot.key
           return (
@@ -136,6 +136,7 @@ const AvailableSlotPicker = ({
               key={slot.key}
               type="button"
               onClick={() => onSelect?.(slot)}
+              aria-pressed={selected}
               className={`rounded-xl border px-3 py-3 text-left transition ${selected
                 ? "border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm"
                 : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/60"

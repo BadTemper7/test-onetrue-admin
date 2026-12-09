@@ -186,6 +186,7 @@ const AreaList = ({ areas, selectedAreaId, onSelectArea, occupancyByArea, loadin
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-xl font-black text-slate-950">{area.name}</div>
+                  <div className="text-xs font-semibold text-emerald-700">{area.yardName || "Unassigned yard"}</div>
                   <div className="mt-1 text-xs font-black uppercase tracking-wide text-slate-400">{area.code || "Yard"} • {area.containerSize}ft • {getSlotCounts({}, area).bayCount} Bay / {getSlotCounts({}, area).rowCount} Row / {getSlotCounts({}, area).tierCount} Tier</div>
                   <div className="mt-1 text-xs font-semibold text-slate-500">{area.blockCount || 0} blocks • {area.status || "active"}</div>
                 </div>
@@ -939,7 +940,7 @@ const AdminStorageMonitoring = () => {
                       <span className="mb-1.5 block text-xs font-black uppercase tracking-wide text-slate-500">Yard Area</span>
                       <select className="input !py-3" value={selectedAreaId} onChange={(event) => handleAreaChange(event.target.value)}>
                         <option value="">All yard areas</option>
-                        {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                        {areas.map((area) => <option key={area.id} value={area.id}>{area.yardName ? `${area.yardName} / ` : ""}{area.name}</option>)}
                       </select>
                     </label>
                     <label className="block">

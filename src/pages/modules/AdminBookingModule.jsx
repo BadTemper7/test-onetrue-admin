@@ -1,3 +1,4 @@
+import SecureFileLink from "../../lib/SecureFileLink";
 import { TableToolbar, TableSearchField, TableFilterButton } from "../../components/table/TableToolbar";
 import FilterDropdownPortal from "../../components/table/FilterDropdownPortal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -36,6 +37,8 @@ import AvailableSlotPicker from "../../components/ui/AvailableSlotPicker";
 import { api, getApiError, resolveFileUrl } from "../../lib/api";
 import { useAuthStore } from "../../stores/authStore";
 import { hasModulePermission } from "../../lib/permissions";
+import { YardSelectField } from "../../components/ui/YardSelect";
+import { useYards } from "../../hooks/useYards";
 import { printBookingDocument } from "../../lib/printDocument";
 import TableLoadingRow from "../../components/table/TableLoadingRow";
 import BookingMobileCard, { BookingCardDetail } from "../../components/table/BookingMobileCard"
@@ -376,7 +379,7 @@ const Modal = ({
         aria-modal="true"
         aria-label={typeof title === "string" ? title : undefined}
         tabIndex={-1}
-        className={`flex max-h-[100dvh] w-full ${size} flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none sm:max-h-[92vh] sm:rounded-3xl`}
+        className={`otli-booking-dialog flex max-h-[100dvh] w-full ${size} flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl outline-none sm:max-h-[92vh] sm:rounded-3xl`}
       >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
           <div className="min-w-0">
@@ -385,7 +388,7 @@ const Modal = ({
                 {eyebrow}
               </p>
             )}
-            <h2 className="mt-0.5 truncate text-xl font-bold text-slate-950">
+            <h2 className="otli-booking-dialog-title mt-0.5 text-xl font-bold text-slate-950">
               {title}
             </h2>
             {subtitle && (
@@ -399,7 +402,7 @@ const Modal = ({
           </div>
           <ModalCloseButton onClick={onClose} label="Close dialog" />
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="otli-booking-dialog-body min-h-0 flex-1 overflow-y-auto">{children}</div>
         {footer && (
           <footer className="border-t border-slate-200 bg-white px-5 py-3 shadow-[0_-4px_12px_-8px_rgba(15,23,42,0.25)]">
             {footer}
@@ -956,6 +959,8 @@ const AdminBookingModule = ({ mode }) => {
     : "/admin/yard";
 
   const [bookings, setBookings] = useState([]);
+  const [yardId, setYardId] = useState("");
+  const yardDirectory = useYards();
   const [summary, setSummary] = useState({});
   const [areas, setAreas] = useState([]);
   const [blocks, setBlocks] = useState([]);
@@ -974,6 +979,7 @@ const AdminBookingModule = ({ mode }) => {
   });
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [approval, setApproval] = useState({
+    yardId: "",
     areaId: "",
     blockId: "",
     bay: "",
@@ -1140,6 +1146,8 @@ const AdminBookingModule = ({ mode }) => {
     () =>
       blocks
         .filter((block) => {
+          if (!approval.yardId || String(block.yardId || areas.find((area) => String(area.id) === String(block.area))?.yardId || "") !== approval.yardId) return false;
+          if (!isPreAdviceApprovalMode && String(block.area) !== String(approval.areaId)) return false;
           const isActive = !block.status || block.status === "active";
 
           // In the Pre-advice Module, the admin selects a Yard Area only.
@@ -1160,7 +1168,7 @@ const AdminBookingModule = ({ mode }) => {
             Number(Boolean(left.isCongestionArea)) -
             Number(Boolean(right.isCongestionArea)),
         ),
-    [blocks, selectedBooking, isPreAdviceApprovalMode],
+    [blocks, areas, selectedBooking, isPreAdviceApprovalMode, approval.yardId, approval.areaId],
   );
   const regularYardHasSpace = useMemo(
     () =>
@@ -1219,6 +1227,7 @@ const AdminBookingModule = ({ mode }) => {
 
   // Requirements shown to the admin so a disabled "Approve" is never a mystery.
   const approvalChecks = [
+    { label: "Destination yard selected", ok: Boolean(approval.yardId && yardDirectory.yards.some((yard) => yard.id === approval.yardId && yard.status === "active")) },
     {
       label: isPreAdviceApprovalMode
         ? "Yard area selected"
@@ -1236,7 +1245,7 @@ const AdminBookingModule = ({ mode }) => {
     },
     {
       label: "Area has enough remaining capacity",
-      ok: Boolean(selectedBlock) && selectedBlockHasCapacity,
+      ok: Boolean(selectedBlock && usableBlocks.some((block) => block.id === selectedBlock.id)) && selectedBlockHasCapacity,
     },
     ...(selectedUsesCongestionArea
       ? [
@@ -1302,6 +1311,7 @@ const AdminBookingModule = ({ mode }) => {
         const { data } = await api.get(`${bookingBasePath}/module-data`, {
           params: {
             summaryOnly: "true",
+            yardId,
             ...(force ? { refreshSummary: "true" } : {}),
           },
         });
@@ -1313,7 +1323,7 @@ const AdminBookingModule = ({ mode }) => {
           console.warn("Booking totals unavailable; queue remains usable.");
       }
     },
-    [bookingBasePath],
+    [bookingBasePath, yardId],
   );
 
   const loadBookings = useCallback(
@@ -1334,6 +1344,7 @@ const AdminBookingModule = ({ mode }) => {
             ? "gate_out_approved,gate_out_reversal_requested,completed_gate_out_done"
             : filters.status || "all");
       params.set("status", requestedStatus);
+      if (yardId) params.set("yardId", yardId);
       if (!fixedQueueStatus && filters.billingStatus)
         params.set("billingStatus", filters.billingStatus);
       if (debouncedSearch) params.set("search", debouncedSearch);
@@ -1431,6 +1442,7 @@ const AdminBookingModule = ({ mode }) => {
     },
     [
       bookingBasePath,
+      yardId,
       debouncedSearch,
       filters.billingStatus,
       filters.loadStatus,
@@ -1572,6 +1584,7 @@ const AdminBookingModule = ({ mode }) => {
       search: "",
     });
     setSelectedId("");
+    setYardId("");
     setSelectedModalMode("view");
     setAlert({ type: "", message: "" });
     setPage(1);
@@ -1580,6 +1593,7 @@ const AdminBookingModule = ({ mode }) => {
   useEffect(() => {
     setPage(1);
   }, [
+    yardId,
     filters.status,
     filters.billingStatus,
     filters.loadStatus,
@@ -1637,6 +1651,7 @@ const AdminBookingModule = ({ mode }) => {
       return;
     }
 
+    if (yardId) setYardId("");
     if (
       filters.status !== config.defaultStatus ||
       filters.billingStatus !== config.defaultBillingStatus ||
@@ -1663,12 +1678,15 @@ const AdminBookingModule = ({ mode }) => {
     location.pathname,
     location.state,
     navigate,
+    yardId,
   ]);
 
   useEffect(() => {
     if (!selectedBooking) return;
 
+    const hasAssignedLocation = Boolean(selectedBooking.assignedArea && selectedBooking.assignedBlock);
     setApproval({
+      yardId: hasAssignedLocation ? selectedBooking.yardId || "" : "",
       areaId: selectedBooking.assignedArea || "",
       blockId: selectedBooking.assignedBlock || "",
       bay: selectedBooking.assignedBay || "",
@@ -1765,15 +1783,18 @@ const AdminBookingModule = ({ mode }) => {
     if (
       config.primarySection !== "approval" ||
       !isPreAdviceApprovalMode ||
-      !selectedBooking?.id
+      !selectedBooking?.id ||
+      !approval.yardId
     ) {
       setCongestionOption(null);
+      setCongestionLoading(false);
       return;
     }
     let active = true;
     setCongestionLoading(true);
+    setCongestionOption(null);
     api
-      .get(`${bookingBasePath}/${selectedBooking.id}/congestion-surcharge`)
+      .get(`${bookingBasePath}/${selectedBooking.id}/congestion-surcharge`, { params: { yardId: approval.yardId } })
       .then(({ data }) => {
         if (active) setCongestionOption(data.option || null);
       })
@@ -1792,6 +1813,7 @@ const AdminBookingModule = ({ mode }) => {
     isPreAdviceApprovalMode,
     selectedBooking?.id,
     selectedBooking?.updatedAt,
+    approval.yardId,
     blocks,
   ]);
 
@@ -1813,6 +1835,8 @@ const AdminBookingModule = ({ mode }) => {
   const shouldRefreshForRealtimeEvent = useCallback(
     (eventType) => {
       if (!eventType) return false;
+      // Any booking change can move a row between operational queues.
+      if (eventType.startsWith("booking:")) return true;
       if (isPreAdviceApprovalMode)
         return (
           eventType.startsWith("booking:") ||
@@ -1903,6 +1927,14 @@ const AdminBookingModule = ({ mode }) => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleApprovalYardChange = (nextYard) => {
+    setApproval((current) => ({ ...current, yardId: nextYard, areaId: "", blockId: "", bay: "", row: "", tier: "" }));
+    setCongestionOption(null);
+    setSlotAvailability([]);
+    slotsRequestRef.current = { key: "", promise: null };
+    setSlotsLoading(false);
   };
 
   const handleApprovalAreaChange = (areaLocationId) => {
@@ -2751,6 +2783,13 @@ const AdminBookingModule = ({ mode }) => {
           </button>
         </div>
 
+        <section className="otli-yard-filter-panel" aria-label="Filter operations by yard">
+          <YardSelectField {...yardDirectory} allowUnassigned={isPreAdviceApprovalMode} label="Operations yard" value={yardId} onChange={(value) => { setSelectedId(""); setPage(1); setYardId(value); }} />
+          <div className="otli-yard-filter-copy">
+            <strong>{yardId === "unassigned" ? "Awaiting yard assignment" : yardId ? (yardDirectory.yards.find((yard) => yard.id === yardId)?.name || "Selected yard") : "All yards overview"}</strong>
+            {isPreAdviceApprovalMode ? "New bookings have no assigned yard until approved. Select All Yards or Awaiting yard assignment to review them." : "Summary cards and booking records follow the selected yard."}
+          </div>
+        </section>
         <div
           className={`otli-kpi-grid mt-5 grid gap-4 otli-module-kpis otli-module-kpis--icons-leading ${moduleStats.length === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}
         >
@@ -3035,6 +3074,7 @@ const AdminBookingModule = ({ mode }) => {
                     <p className="font-bold text-slate-950">
                       {booking.containerNumber}
                     </p>
+                    <p className="text-xs font-semibold text-slate-600">{booking.yardName || "Yard pending"}</p>
                     <p className="mt-1 text-xs font-semibold capitalize text-slate-500">
                       {booking.containerSize}ft •{" "}
                       {booking.containerType?.replaceAll("_", " ")}
@@ -3266,7 +3306,7 @@ const AdminBookingModule = ({ mode }) => {
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {(selectedBooking.documents || []).map((document, index) => (
-                    <a
+                    <SecureFileLink
                       key={`${document.url}-${index}`}
                       href={resolveFileUrl(document.secureUrl || document.url)}
                       target="_blank"
@@ -3279,7 +3319,7 @@ const AdminBookingModule = ({ mode }) => {
                       <div className="mt-1 truncate text-xs font-medium text-slate-500">
                         {document.fileName || `File ${index + 1}`}
                       </div>
-                    </a>
+                    </SecureFileLink>
                   ))}
                   {(selectedBooking.documents || []).length === 0 && (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-700 sm:col-span-2">
@@ -3373,7 +3413,7 @@ const AdminBookingModule = ({ mode }) => {
                         ? "Pre-Advice Decision and Yard Assignment"
                         : "Booking Decision and Yard Assignment"
                     }
-                    description="Review the submitted details, select an available yard location, then approve or reject this request."
+                    description="Review the submitted details, choose the destination yard and an available location, then approve or reject this request."
                     approveLabel="Approve / Assign"
                     approveIcon={MapPinned}
                     onApprove={approveBooking}
@@ -3423,60 +3463,8 @@ const AdminBookingModule = ({ mode }) => {
                       items={approvalChecks}
                     />
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div className="md:col-span-2">
-                        <Field
-                          label="LOLO payment collection"
-                          hint="Choose when Lift On / Lift Off will be collected for this booking. Storage and all other charges stay payable only at Gate-Out."
-                        >
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <label
-                              className={`cursor-pointer rounded-2xl border p-4 transition ${approval.loloPaymentStage === "gate_in" ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
-                            >
-                              <input
-                                type="radio"
-                                name="loloPaymentStage"
-                                className="mr-2"
-                                checked={
-                                  approval.loloPaymentStage === "gate_in"
-                                }
-                                onChange={() =>
-                                  setApproval((current) => ({
-                                    ...current,
-                                    loloPaymentStage: "gate_in",
-                                  }))
-                                }
-                              />
-                              <strong>Collect at Gate-In</strong>
-                              <p className="mt-1 text-xs font-medium text-slate-500">
-                                LOLO must be fully paid and approved before
-                                Gate-In approval.
-                              </p>
-                            </label>
-                            <label
-                              className={`cursor-pointer rounded-2xl border p-4 transition ${approval.loloPaymentStage === "gate_out" ? "border-sky-400 bg-sky-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
-                            >
-                              <input
-                                type="radio"
-                                name="loloPaymentStage"
-                                className="mr-2"
-                                checked={
-                                  approval.loloPaymentStage === "gate_out"
-                                }
-                                onChange={() =>
-                                  setApproval((current) => ({
-                                    ...current,
-                                    loloPaymentStage: "gate_out",
-                                  }))
-                                }
-                              />
-                              <strong>Collect at Gate-Out</strong>
-                              <p className="mt-1 text-xs font-medium text-slate-500">
-                                Gate-In can proceed without LOLO payment. LOLO
-                                joins storage and other charges at Gate-Out.
-                              </p>
-                            </label>
-                          </div>
-                        </Field>
+                      <div className="otli-approval-yard md:col-span-2">
+                        <YardSelectField {...yardDirectory} yards={yardDirectory.yards.filter((yard) => yard.status === "active")} allowAll={false} required label="Destination yard" hint="Choose the receiving yard first. Area and slot availability below will follow this selection." value={approval.yardId} onChange={handleApprovalYardChange} disabled={saving || selectedBooking.status !== "pending_admin_approval"} />
                       </div>
                       {isPreAdviceApprovalMode ? (
                         <div className="md:col-span-2">
@@ -3487,6 +3475,7 @@ const AdminBookingModule = ({ mode }) => {
                             <select
                               className="input"
                               value={approval.blockId}
+                              disabled={!approval.yardId || saving}
                               onChange={(event) =>
                                 handleApprovalAreaChange(event.target.value)
                               }
@@ -3533,10 +3522,10 @@ const AdminBookingModule = ({ mode }) => {
                               updated server.
                             </div>
                           )}
-                          {blocks.length > 0 && usableBlocks.length === 0 && (
+                          {approval.yardId && blocks.length > 0 && usableBlocks.length === 0 && (
                             <div className="mt-2 rounded-2xl bg-amber-50 p-3 text-xs font-semibold text-amber-700">
-                              No active yard area is available. Check the yard
-                              area status in Yard Area Setup.
+                              No active area is available in the selected yard. Check
+                              Yard Area Setup.
                             </div>
                           )}
                           {usableBlocks.length > 0 && regularYardHasSpace && (
@@ -3583,6 +3572,7 @@ const AdminBookingModule = ({ mode }) => {
                             <select
                               className="input"
                               value={approval.areaId}
+                              disabled={!approval.yardId || saving}
                               onChange={(event) =>
                                 setApproval((current) => ({
                                   ...current,
@@ -3597,7 +3587,7 @@ const AdminBookingModule = ({ mode }) => {
                               <option value="">
                                 Select Alpha, Bravo, Echo, etc.
                               </option>
-                              {areas.map((area) => (
+                              {areas.filter((area) => approval.yardId && area.yardId === approval.yardId && area.status === "active").map((area) => (
                                 <option key={area.id} value={area.id}>
                                   {area.name} • {area.availableSlots} TEU
                                   available
@@ -3612,6 +3602,7 @@ const AdminBookingModule = ({ mode }) => {
                             <select
                               className="input"
                               value={approval.blockId}
+                              disabled={!approval.yardId || !approval.areaId || saving}
                               onChange={(event) =>
                                 setApproval((current) => ({
                                   ...current,
@@ -3705,6 +3696,61 @@ const AdminBookingModule = ({ mode }) => {
                         />
                       </div>
                     )}
+                    <div className="mt-4">
+                      <Field
+                        label="LOLO payment collection"
+                        hint="Choose when Lift On / Lift Off will be collected for this booking. Storage and all other charges stay payable only at Gate-Out."
+                      >
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <label
+                            className={`cursor-pointer rounded-2xl border p-4 transition ${approval.loloPaymentStage === "gate_in" ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                          >
+                            <input
+                              type="radio"
+                              name="loloPaymentStage"
+                              className="mr-2"
+                              checked={
+                                approval.loloPaymentStage === "gate_in"
+                              }
+                              onChange={() =>
+                                setApproval((current) => ({
+                                  ...current,
+                                  loloPaymentStage: "gate_in",
+                                }))
+                              }
+                            />
+                            <strong>Collect at Gate-In</strong>
+                            <p className="mt-1 text-xs font-medium text-slate-500">
+                              LOLO must be fully paid and approved before
+                              Gate-In approval.
+                            </p>
+                          </label>
+                          <label
+                            className={`cursor-pointer rounded-2xl border p-4 transition ${approval.loloPaymentStage === "gate_out" ? "border-sky-400 bg-sky-50" : "border-slate-200 bg-white hover:border-slate-300"}`}
+                          >
+                            <input
+                              type="radio"
+                              name="loloPaymentStage"
+                              className="mr-2"
+                              checked={
+                                approval.loloPaymentStage === "gate_out"
+                              }
+                              onChange={() =>
+                                setApproval((current) => ({
+                                  ...current,
+                                  loloPaymentStage: "gate_out",
+                                }))
+                              }
+                            />
+                            <strong>Collect at Gate-Out</strong>
+                            <p className="mt-1 text-xs font-medium text-slate-500">
+                              Gate-In can proceed without LOLO payment. LOLO
+                              joins storage and other charges at Gate-Out.
+                            </p>
+                          </label>
+                        </div>
+                      </Field>
+                    </div>
                   </WorkflowDecisionPanel>
                 )}
 
@@ -4394,7 +4440,7 @@ const AdminBookingModule = ({ mode }) => {
                       <div className="mt-3 flex flex-wrap gap-2">
                         {(selectedBooking.paymentProofs || []).map(
                           (doc, index) => (
-                            <a
+                            <SecureFileLink
                               key={`${doc.url}-${index}`}
                               className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-700 underline"
                               href={resolveFileUrl(doc.secureUrl || doc.url)}
@@ -4402,7 +4448,7 @@ const AdminBookingModule = ({ mode }) => {
                               rel="noreferrer"
                             >
                               {doc.label || "Payment Proof"} {index + 1}
-                            </a>
+                            </SecureFileLink>
                           ),
                         )}
                       </div>
@@ -5644,6 +5690,7 @@ const BookingModuleViewSummary = ({ booking, section }) => {
             booking.rateType === "international" ? "International" : "Local"
           }
         />
+        <Detail label="Yard" value={booking.yardName || "Yard pending"} />
         <Detail label="Yard area" value={booking.assignedAreaName} />
         <Detail
           label="Block / slot"
@@ -5751,7 +5798,7 @@ const BookingModuleViewSummary = ({ booking, section }) => {
           {(booking.paymentProofs || []).length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {(booking.paymentProofs || []).map((document, index) => (
-                <a
+                <SecureFileLink
                   key={`${document.url}-${index}`}
                   href={resolveFileUrl(document.secureUrl || document.url)}
                   target="_blank"
@@ -5759,7 +5806,7 @@ const BookingModuleViewSummary = ({ booking, section }) => {
                   className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 underline"
                 >
                   {document.label || `Payment Proof ${index + 1}`}
-                </a>
+                </SecureFileLink>
               ))}
             </div>
           )}

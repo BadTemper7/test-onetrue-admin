@@ -1,3 +1,4 @@
+import SecureFileLink from "../lib/SecureFileLink";
 import { useEffect, useMemo, useState } from "react";
 import {
   FiCheckCircle,
@@ -1053,14 +1054,14 @@ const BookingHistory = () => {
                           </p>
                         )}
                         {selected.qrUrl && (
-                          <a
+                          <SecureFileLink
                             href={resolveFileUrl(selected.qrUrl)}
                             target="_blank"
                             rel="noreferrer"
                             className="mt-3 inline-flex rounded-lg bg-white px-3 py-2 text-xs font-black text-emerald-700"
                           >
                             View QR Code
-                          </a>
+                          </SecureFileLink>
                         )}
                       </div>
                     ) : null;

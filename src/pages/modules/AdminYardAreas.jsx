@@ -16,6 +16,8 @@ import Pagination from "../../components/table/Pagination"
 import TableCrudActions from "../../components/table/TableCrudActions"
 import { usePagination } from "../../hooks/usePagination"
 import TableLoadingRow from "../../components/table/TableLoadingRow"
+import YardManager from "../../components/ui/YardManager"
+import { useYards } from "../../hooks/useYards"
 
 const emptyAreaForm = {
   name: "",
@@ -72,6 +74,8 @@ const Field = ({ label, children, hint }) => (
 )
 
 const AdminYardAreas = () => {
+  const directory = useYards()
+  const [yardId, setYardId] = useState("")
   const [summary, setSummary] = useState({
     areaCount: 0,
     totalAreaCapacityTeu: 0,
@@ -122,8 +126,8 @@ const AdminYardAreas = () => {
       setLoading(true)
       setError("")
       const [areasResponse, summaryResponse] = await Promise.all([
-        api.get("/admin/yard/areas"),
-        api.get("/admin/yard/summary"),
+        api.get("/admin/yard/areas", { params: { yardId } }),
+        api.get("/admin/yard/summary", { params: { yardId } }),
       ])
       setAreas(areasResponse.data.areas || [])
       setSummary(
@@ -143,8 +147,9 @@ const AdminYardAreas = () => {
   }
 
   useEffect(() => {
+    setSelectedArea(null)
     loadAll()
-  }, [])
+  }, [yardId])
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
@@ -198,7 +203,8 @@ const AdminYardAreas = () => {
         await api.patch(`/admin/yard/areas/${editingAreaId}`, payload)
         setSuccess("Yard area updated successfully.")
       } else {
-        await api.post("/admin/yard/areas", payload)
+        if (!yardId) throw new Error("Select a yard before adding an area.")
+        await api.post("/admin/yard/areas", { ...payload, yardId })
         setSuccess("Yard area created successfully.")
       }
 
@@ -281,22 +287,23 @@ const AdminYardAreas = () => {
             <button type="button" onClick={loadAll} className="btn-secondary" disabled={loading}>
               <RefreshCw size={17} /> Refresh
             </button>
-            <button type="button" onClick={openCreateModal} className="btn-primary">
+            <button type="button" onClick={openCreateModal} disabled={!yardId || loading || directory.yards.find((yard) => yard.id === yardId)?.status !== "active"} className="btn-primary">
               <Plus size={17} /> Add Area
             </button>
           </div>
         </div>
 
-        <div className="otli-kpi-grid mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4 otli-module-kpis otli-module-kpis--icons-leading">
+        <YardManager directory={directory} value={yardId} onChange={setYardId} disabled={loading || saving || showAreaModal} />
+        <div className="otli-kpi-grid grid gap-4 md:grid-cols-2 xl:grid-cols-4 otli-module-kpis otli-module-kpis--icons-leading">
           {stats.map((stat) => (
             <StatCard key={stat.label} {...stat} />
           ))}
         </div>
 
-        <div className="mt-4 space-y-3">
+        {(error || success) && <div className="space-y-3">
           <Alert type="error">{error}</Alert>
           <Alert type="success">{success}</Alert>
-        </div>
+        </div>}
       </div>
 
       <div className="card overflow-hidden">
@@ -360,7 +367,7 @@ const AdminYardAreas = () => {
                       <span className="h-4 w-4 rounded-full shadow-sm" style={{ background: area.color }} />
                       <div>
                         <div className="font-black text-slate-950">{area.name}</div>
-                        <div className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{area.code || "No code"}</div>
+                        <div className="mt-1 text-xs font-black uppercase tracking-wide text-slate-500">{area.yardName || directory.yards.find((yard) => yard.id === area.yardId)?.name || "Unassigned yard"} • {area.code || "No code"}</div>
                       </div>
                     </div>
                   </td>

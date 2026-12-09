@@ -22,6 +22,8 @@ import ModernDateInput from "../../components/ModernDateInput"
 import { api, getApiError } from "../../lib/api"
 import { usePagination } from "../../hooks/usePagination"
 import TableLoadingRow from "../../components/table/TableLoadingRow"
+import { YardSelectField } from "../../components/ui/YardSelect"
+import { useYards, yardLabel } from "../../hooks/useYards"
 
 const emptyCounts = { 20: 0, 40: 0, total: 0 }
 const emptyReport = {
@@ -120,7 +122,7 @@ const formatCurrency = (value) =>
     maximumFractionDigits: 2,
   }).format(Number(value) || 0)
 
-const initialFilters = { startDate: "", endDate: "", clientId: "", loadStatus: "all", rateType: "all", recordSource: "all" }
+const initialFilters = { yardId: "", startDate: "", endDate: "", clientId: "", loadStatus: "all", rateType: "all", recordSource: "all" }
 
 // Keep the icon and value in one compact row on phones, then give labels their
 // own full-width line. Longer totals get a full-width mobile card.
@@ -146,6 +148,7 @@ const ReportOverviewCard = ({ icon: Icon, label, value, expanded = false }) => (
 )
 
 const AdminReports = () => {
+  const directory = useYards()
   // Draft values change with the controls. Queries and exports always use the
   // filters last applied by the user, never unsaved form changes.
   const [filters, setFilters] = useState(initialFilters)
@@ -219,7 +222,7 @@ const AdminReports = () => {
     return () => controller.abort()
   }, [appliedFilters, releasePage, releasePageSize, showReleases, refreshKey])
 
-  const reportPaginationKey = `${generatedAt}|${appliedFilters.startDate}|${appliedFilters.endDate}|${appliedFilters.clientId}|${appliedFilters.loadStatus}|${appliedFilters.rateType}|${appliedFilters.recordSource}`
+  const reportPaginationKey = `${generatedAt}|${appliedFilters.startDate}|${appliedFilters.endDate}|${appliedFilters.clientId}|${appliedFilters.loadStatus}|${appliedFilters.rateType}|${appliedFilters.recordSource}|${appliedFilters.yardId}`
   const revenuePagination = usePagination(report.clientRevenue || [], 10, `revenue|${reportPaginationKey}`)
   const releasePagination = {
     page: releasePage,
@@ -327,7 +330,7 @@ const AdminReports = () => {
             <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">
               Overview totals cover all matching records. Release history is paginated; CSV exports include every record matching the applied filters.
             </p>
-            <p className="mt-2 text-xs font-bold text-slate-400">Generated: {formatDateTime(generatedAt)}</p>
+            <p className="mt-2 text-xs font-bold text-slate-400">Generated: {formatDateTime(generatedAt)} • Yard: {appliedFilters.yardId ? yardLabel(directory.yards.find((yard) => yard.id === appliedFilters.yardId) || { name: "Selected yard", code: appliedFilters.yardId }) : "All Yards"}</p>
           </div>
 
           <div className="flex flex-wrap gap-2 print:hidden">
@@ -343,7 +346,7 @@ const AdminReports = () => {
           </div>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 print:hidden">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 print:hidden">
           <div className="mb-4 flex items-center gap-2">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-950 text-white"><ListFilter size={17} /></span>
             <div>
@@ -352,7 +355,8 @@ const AdminReports = () => {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-9">
+          <div className="otli-report-filter-grid">
+            <YardSelectField {...directory} value={filters.yardId} onChange={(yardId) => setFilters((current) => ({ ...current, yardId }))} label="Yard" />
             <label className="block">
               <span className="mb-1.5 block text-xs font-black uppercase tracking-wide text-slate-500">Content to Show</span>
               <select className="input" value={contentView} onChange={(event) => setContentView(event.target.value)}>
@@ -406,8 +410,8 @@ const AdminReports = () => {
               selectClassName="input"
             />
 
-            <div className="flex items-end gap-2 xl:col-span-2">
-              <button type="button" className="btn-primary min-w-0 flex-1" onClick={applyFilters} disabled={loading}>
+            <div className="otli-report-filter-actions">
+              <button type="button" className="btn-primary min-w-0" onClick={applyFilters} disabled={loading}>
                 <FileText size={17} /> Apply
               </button>
               <button type="button" className="btn-secondary" onClick={resetFilters} disabled={loading}>
@@ -417,7 +421,7 @@ const AdminReports = () => {
           </div>
 
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">
-            <CalendarRange size={15} /> Selected period (click Apply to update): {periodLabel}
+            <CalendarRange size={15} className="shrink-0" /> <span>Selected period (click Apply to update): {periodLabel}</span>
           </div>
         </div>
 
@@ -559,7 +563,7 @@ const AdminReports = () => {
                 {releaseLoading && <TableLoadingRow colSpan={14} rows={6} actionColumn label="Loading release report" />}
                 {!releaseLoading && releaseItems.map((item) => (
                   <tr key={item.id}>
-                    <td className="px-5 py-4 font-black text-emerald-700">{item.reportNumber}</td>
+                    <td className="px-5 py-4 font-black text-emerald-700">{item.reportNumber}<p className="text-xs font-semibold text-slate-500">{item.yardName || "Unassigned yard"}</p></td>
                     <td className="px-5 py-4 font-black text-slate-950">{item.clientName}</td>
                     <td className="px-5 py-4"><div className="font-black text-slate-900">{item.containerNumber}</div><div className="text-xs font-semibold text-slate-400">{item.containerSize} FT</div></td>
                     <td className="px-5 py-4"><ContainerClassificationBadges loadStatus={item.containerLoadStatus} rateType={item.rateType} compact /></td>
@@ -643,6 +647,7 @@ const AdminReports = () => {
             ) : (
               <div className="grid gap-4 p-6 sm:grid-cols-2">
                 <ReportDetail label="Report Number" value={selectedReportRow.data.reportNumber} />
+                <ReportDetail label="Yard" value={selectedReportRow.data.yardName || "Unassigned yard"} />
                 <ReportDetail label="Released At" value={formatDateTime(selectedReportRow.data.releasedAt)} />
                 <ReportDetail label="Client" value={selectedReportRow.data.clientName} />
                 <ReportDetail label="Container" value={selectedReportRow.data.containerNumber} />

@@ -1,3 +1,4 @@
+import SecureFileLink from "../../lib/SecureFileLink";
 import { TableToolbar, TableSearchField, TableToolbarSelect, TableStatusTabs } from "../../components/table/TableToolbar";
 import { useEffect, useMemo, useState } from "react"
 import {
@@ -217,7 +218,7 @@ const AdminPaymentTypes = () => {
                 <tr key={item.id} className="transition hover:bg-slate-50/80">
                   <td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`grid h-11 w-11 place-items-center rounded-2xl ${item.type === "bank" ? "bg-blue-50 text-blue-700" : "bg-violet-50 text-violet-700"}`}>{item.type === "bank" ? <Building2 size={19} /> : <Smartphone size={19} />}</span><div><p className="font-black text-slate-950">{item.name}</p><p className="text-xs font-bold capitalize text-slate-500">{item.type === "ewallet" ? "eWallet" : "Bank"}</p></div></div></td>
                   <td className="px-5 py-4"><p className="font-bold text-slate-800">{item.bankName || item.name}</p><p className="mt-1 text-slate-600">{maskAccount(item.accountNumber)}</p><p className="text-xs text-slate-500">{item.accountName}</p></td>
-                  <td className="px-5 py-4">{item.qrUrl ? <a href={resolveFileUrl(item.qrUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700"><QrCode size={16} /> View QR</a> : <span className="text-xs font-semibold text-slate-400">No QR uploaded</span>}</td>
+                  <td className="px-5 py-4">{item.qrUrl ? <SecureFileLink href={resolveFileUrl(item.qrUrl)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700"><QrCode size={16} /> View QR</SecureFileLink> : <span className="text-xs font-semibold text-slate-400">No QR uploaded</span>}</td>
                   <td className="px-5 py-4"><span className={`rounded-full px-3 py-1 text-xs font-black ${item.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{item.status}</span></td>
                   <td className="px-5 py-4">
                     <TableCrudActions
@@ -259,7 +260,7 @@ const AdminPaymentTypes = () => {
               </div>
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
                 <div className="text-xs font-black uppercase tracking-wide text-slate-400">QR Code</div>
-                {selectedPaymentType.qrUrl ? <a href={resolveFileUrl(selectedPaymentType.qrUrl)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-700"><QrCode size={16} /> Open QR Image</a> : <div className="mt-2 text-sm font-bold text-slate-500">No QR image uploaded.</div>}
+                {selectedPaymentType.qrUrl ? <SecureFileLink href={resolveFileUrl(selectedPaymentType.qrUrl)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-700"><QrCode size={16} /> Open QR Image</SecureFileLink> : <div className="mt-2 text-sm font-bold text-slate-500">No QR image uploaded.</div>}
               </div>
             </div>
           </div>

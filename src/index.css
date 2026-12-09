@@ -933,6 +933,9 @@ html {
 /* OneTrue module header system: Client Verification is the visual reference.
    Only presentation classes change. API data, KPI values and actions are untouched. */
 .otli-module-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
   overflow: visible !important;
   padding: 0 !important;
   border: 0 !important;
@@ -944,8 +947,8 @@ html {
   position: relative;
   isolation: isolate;
   min-width: 0;
-  min-height: 12rem;
-  padding: 2.1rem 2.5rem 5.65rem;
+  min-height: 0;
+  padding: 1.75rem 2rem;
   border: 1px solid rgba(255,255,255,.1);
   border-radius: 1.55rem;
   background: linear-gradient(110deg, #101d70 0%, #132170 62%, #114177 100%);
@@ -1014,10 +1017,10 @@ html {
 }
 .otli-module-kpis {
   position: relative;
-  z-index: 2;
-  margin: -3.15rem 2rem 0 !important;
+  margin: 0 !important;
   padding: 0 !important;
   gap: .9rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)) !important;
 }
 .otli-module-kpis > :is(div, button, article, section) {
   min-width: 0;
@@ -1049,7 +1052,7 @@ html {
   min-width: 0;
 }
 .otli-module-frame > :not(.otli-module-hero):not(.otli-module-kpis):last-child {
-  margin-top: 1rem;
+  margin-top: 0;
 }
 /* Read-only and settings screens still use the shared navy page header. */
 .otli-module-hero.otli-module-standalone {
@@ -1072,7 +1075,7 @@ html {
 @media (max-width: 767px) {
   .otli-module-hero {
     min-height: 0;
-    padding: 1.5rem 1.25rem 4.7rem;
+    padding: 1.25rem;
     border-radius: 1.35rem;
   }
   .otli-module-hero--plain, .otli-module-hero.otli-module-standalone {
@@ -1081,33 +1084,11 @@ html {
   .otli-module-hero :is(h1,h2) { font-size: 1.65rem !important; }
   .otli-module-hero .btn-primary, .otli-module-hero .btn-secondary { max-width: 100%; }
   .otli-module-kpis {
-    margin: -2.65rem .65rem 0 !important;
+    margin: 0 !important;
     gap: .55rem;
   }
   .otli-module-kpis > :is(div, button, article, section) { min-height: 5.75rem; }
 
-
-  /* Three summary cards follow Client Verification's compact 3-up layout. */
-  .otli-module-kpis:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-  .otli-module-kpis:has(> :nth-child(3):last-child) > :is(div, button, article, section) {
-    padding: .75rem !important;
-  }
-  .otli-module-kpis:has(> :nth-child(3):last-child) [class*="uppercase"] {
-    font-size: .62rem;
-    line-height: 1.35;
-  }
-  .otli-module-kpis--icons-leading:has(> :nth-child(3):last-child) > :is(div, button, article, section) > div.flex:first-child {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-    gap: .45rem;
-  }
-  .otli-module-kpis--icons-leading:has(> :nth-child(3):last-child) > :is(div, button, article, section) > div.flex:first-child > div:last-child {
-    width: 2rem;
-    height: 2rem;
-    border-radius: .65rem;
-  }
 
   /* The identical shared action button is now positioned in the record-card
      header at small widths, like the dedicated Client Verification cards. */
@@ -1141,7 +1122,7 @@ html {
 
 }
 @media (max-width: 390px) {
-  .otli-module-kpis { margin-inline: .2rem !important; }
+  .otli-module-kpis { margin-inline: 0 !important; }
   .otli-module-kpis > :is(div, button, article, section) { padding: .72rem !important; }
   .otli-module-kpis .text-3xl { font-size: 1.35rem !important; }
 }
@@ -1212,7 +1193,7 @@ html {
   .otli-tracking-switch > button { flex: 1 1 0%; justify-content: center; padding: .5rem .6rem !important; font-size: .82rem; }
   .otli-tracking-refresh { display: inline-flex; width: 2.9rem; min-width: 2.9rem; min-height: 2.9rem; justify-content: center; padding: .65rem !important; font-size: 0 !important; }
   .otli-tracking-refresh > svg { width: 1.125rem; height: 1.125rem; }
-  .otli-tracking-kpis { gap: .5rem !important; margin-inline: .45rem !important; }
+  .otli-tracking-kpis { gap: .65rem !important; margin-inline: 0 !important; }
   .otli-tracking-kpis > .otli-tracking-stat { padding: .7rem !important; min-height: 7.2rem; }
   .otli-tracking-stat-inner { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: .45rem; }
   .otli-tracking-stat-icon { width: 1.95rem !important; height: 1.95rem !important; border-radius: .65rem; }
@@ -1224,7 +1205,7 @@ html {
 }
 @media (max-width: 340px) {
   .otli-tracking-switch > button { gap: .25rem; padding-inline: .35rem !important; font-size: .73rem; }
-  .otli-tracking-kpis { margin-inline: .2rem !important; gap: .35rem !important; }
+  .otli-tracking-kpis { margin-inline: 0 !important; gap: .5rem !important; }
   .otli-tracking-kpis > .otli-tracking-stat { padding: .55rem !important; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1300,7 +1281,7 @@ html {
   .otli-module-hero { padding-inline: var(--otli-mobile-surface-inset); }
   .otli-client-verification-page { min-width: 0; }
   .otli-client-verification-hero {
-    padding: 1.4rem var(--otli-mobile-surface-inset) 4.25rem;
+    padding: 1.4rem var(--otli-mobile-surface-inset);
     border-radius: 1.35rem;
   }
   .otli-client-verification-hero h1 {
@@ -1310,8 +1291,8 @@ html {
   }
   .otli-client-verification-hero p { line-height: 1.5; }
   .otli-client-verification-kpis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-inline: var(--otli-mobile-kpi-gutter);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    margin-inline: 0;
     gap: .5rem;
   }
   .otli-client-verification-stat {
@@ -1334,4 +1315,106 @@ html {
   .otli-client-verification-stat > span:last-child > span:first-child {
     font-size: .65rem;
   }
+}
+
+
+/* Multi-yard admin layout: all controls and summaries remain in document flow.
+   The shared frame owns spacing; do not use negative margins to float KPIs. */
+.otli-admin-main { min-width: 0; }
+.otli-admin-main > *, .otli-admin-main .card { min-width: 0; max-width: 100%; }
+.otli-admin-main .card { backdrop-filter: none; box-shadow: 0 1px 3px rgba(15,23,42,.04), 0 10px 25px -20px rgba(15,23,42,.20); }
+.otli-module-frame > * { min-width: 0; }
+.otli-module-frame > .otli-module-kpis { margin: 0 !important; }
+.otli-module-frame > :is(.mt-4,.mt-5) { margin-top: 0; }
+.otli-module-hero > div { min-width: 0; }
+.otli-module-hero :is(h1,h2,p) { overflow-wrap: anywhere; }
+.otli-module-hero--plain { padding-bottom: 1.75rem; }
+.otli-module-kpis > :is(div,button,article,section) { min-height: 6rem; padding: 1rem; }
+.otli-module-kpis > :is(div,button,article,section) > div.flex:first-child { min-width: 0; gap: .75rem; }
+.otli-module-kpis > :is(div,button,article,section) > div.flex:first-child > * { min-width: 0; }
+.otli-module-kpis > :is(div,button,article,section) > div.flex:first-child > :last-child:is(div,svg) { flex-shrink: 0; }
+.otli-module-kpis :is(.text-xs,.text-sm,.text-2xl,.text-3xl) { overflow-wrap: anywhere; }
+.otli-module-kpis :is(.text-2xl,.text-3xl) { line-height: 1.15; }
+.otli-yard-filter-panel {
+  display: grid; grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+  align-items: center; gap: .9rem 1.25rem; padding: 1rem 1.25rem;
+  min-width: 0; border: 1px solid #dbe4ee; border-radius: 1rem;
+  background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.04);
+}
+.otli-yard-filter-panel--single { grid-template-columns: minmax(0, 19rem); }
+.otli-yard-filter-copy { min-width: 0; font-size: .8rem; line-height: 1.55; color: #475569; overflow-wrap: anywhere; }
+.otli-yard-filter-copy strong { display: block; color: #0f172a; font-size: .82rem; font-weight: 650; margin-bottom: .15rem; }
+.otli-yard-field { display: grid; min-width: 0; gap: .375rem; align-content: start; }
+.otli-yard-field-label { font-size: .75rem; font-weight: 700; line-height: 1.35; color: #475569; }
+.otli-yard-field-control { position: relative; min-width: 0; }
+.otli-yard-field-control .input { appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 2.75rem; padding: .65rem 2.35rem .65rem 2.55rem; border-radius: .75rem; background: #fff; font-size: .875rem; font-weight: 550; line-height: 1.35; text-overflow: ellipsis; box-shadow: none; }
+.otli-yard-field-control .input:disabled { background: #f1f5f9; color: #64748b; }
+.otli-yard-field-icon,.otli-yard-field-chevron { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; color: #64748b; }
+.otli-yard-field-icon { left: .85rem; color: #087a55; }
+.otli-yard-field-chevron { right: .85rem; }
+.otli-yard-field-message { font-size: .75rem; line-height: 1.45; overflow-wrap: anywhere; color: #475569; }
+.otli-yard-field-message--error { color: #b91c1c; }
+.otli-yard-manager { display: grid; gap: 1rem; padding: 1.25rem; }
+.otli-yard-manager .otli-yard-manager-summary { min-width: 0; align-self: stretch; overflow-wrap: anywhere; }
+.otli-yard-manager-form { display: grid; gap: 1rem; min-width: 0; }
+.otli-yard-manager-form label { min-width: 0; }
+.otli-report-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: start; gap: 1rem; }
+.otli-report-filter-grid > * { min-width: 0; }
+.otli-report-filter-grid label > span:first-child:not(.otli-yard-field-label) { text-transform: none; letter-spacing: normal; font-size: .75rem; font-weight: 700; line-height: 1.35; }
+.otli-report-filter-grid .input { min-width: 0; min-height: 2.75rem; padding-block: .65rem; border-radius: .75rem; font-size: .875rem; line-height: 1.35; }
+.otli-report-filter-grid .otli-yard-field-control .input { padding-block: .65rem; }
+.otli-report-filter-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; grid-column: 1 / -1; justify-content: flex-end; padding-top: .75rem; border-top: 1px solid #e2e8f0; }
+.otli-report-filter-actions > button { min-height: 2.75rem; }
+.otli-dashboard-toolbar { min-width: 0; padding: 1rem 1.25rem; }
+.otli-dashboard-toolbar .otli-yard-filter-panel { padding: 0 0 1rem; border: 0; border-bottom: 1px solid #e2e8f0; border-radius: 0; box-shadow: none; }
+.otli-dashboard-period-tabs { display: flex; flex-wrap: wrap; gap: .2rem; min-width: 0; max-width: 100%; }
+.otli-dashboard-period-tabs > button { flex: 1 1 auto; min-height: 2.5rem; padding-inline: .7rem; }
+.otli-dashboard-toolbar .modern-date-picker, .otli-report-filter-grid .modern-date-picker { min-width: 0; max-width: 100%; }
+.otli-approval-yard { min-width: 0; border: 1px solid #b8dfd1; border-radius: .9rem; background: #f4fbf8; padding: 1rem; }
+.otli-workflow-panel { min-width: 0; }
+.otli-workflow-panel > * { min-width: 0; }
+.otli-workflow-actions > * { min-width: 0; }
+.otli-workflow-actions button { white-space: normal; max-width: 100%; }
+.otli-booking-dialog { min-width: 0; }
+.otli-booking-dialog-body { min-width: 0; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.otli-booking-dialog-title { overflow-wrap: anywhere; }
+.otli-slot-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); overscroll-behavior: contain; scrollbar-gutter: stable; }
+.otli-slot-grid > button { min-width: 0; min-height: 3.5rem; }
+.otli-admin-main .otli-table-toolbar { flex-wrap: wrap; }
+.otli-admin-main .otli-table-toolbar-search { min-width: min(100%, 9rem); }
+.otli-admin-main .otli-table-toolbar-tabs { max-width: 100%; }
+.otli-admin-main .otli-table-toolbar-select { max-width: 100%; }
+.otli-admin-main .overflow-x-auto { min-width: 0; max-width: 100%; }
+.otli-admin-main .otli-pagination-meta { flex-wrap: wrap; }
+.otli-notification-menu { max-height: calc(100dvh - 5rem); display: flex; flex-direction: column; }
+.otli-notification-menu-list { min-height: 0; overscroll-behavior: contain; }
+.otli-header-account-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 767px) {
+  .otli-module-frame { gap: .75rem; }
+  .otli-module-hero--plain { padding-bottom: 1.25rem; }
+  .otli-module-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)) !important; gap: .65rem; }
+  .otli-module-kpis > :is(div,button,article,section) { padding: .8rem !important; min-height: 5.4rem; }
+  .otli-module-kpis--icons-leading > :is(div,button,article,section) > div.flex:first-child { align-items: center; gap: .55rem; }
+  .otli-module-kpis--icons-leading > :is(div,button,article,section) > div.flex:first-child > div:last-child { width: 2rem; height: 2rem; }
+  .otli-module-kpis .text-3xl { font-size: 1.55rem !important; }
+  .otli-yard-filter-panel { grid-template-columns: minmax(0, 1fr); padding: .9rem; gap: .65rem; }
+  .otli-yard-manager,.otli-dashboard-toolbar { padding: 1rem; }
+  .otli-report-filter-actions > button { flex: 1 1 7rem; }
+  .otli-report-filter-grid { gap: .8rem; }
+  .otli-workflow-actions { align-items: stretch; }
+  .otli-booking-dialog > header { padding: .85rem 1rem; gap: .75rem; }
+  .otli-booking-dialog-title { font-size: 1.1rem; line-height: 1.4; }
+  .otli-notification-menu { position: fixed; left: .75rem; right: .75rem; top: 4.25rem; margin-top: 0; width: auto; max-height: calc(100dvh - 5rem); }
+}
+@media (min-width: 360px) and (max-width: 540px) {
+  .otli-module-kpis:has(> :nth-child(3):last-child),
+  .otli-client-verification-kpis:has(> :nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+  .otli-module-kpis:has(> :nth-child(3):last-child) > :last-child,
+  .otli-client-verification-kpis:has(> :nth-child(3):last-child) > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 359px) {
+  .otli-module-kpis, .otli-client-verification-kpis { grid-template-columns: minmax(0,1fr) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .otli-admin-main .otli-module-kpis > *, .otli-admin-main .otli-yard-field-control .input { transition: none; }
 }

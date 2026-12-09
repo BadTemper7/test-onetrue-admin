@@ -43,6 +43,28 @@ export const resolveFileUrl = (value) => {
   return `${SOCKET_URL}/${fileUrl.replace(/^\/+/, "")}`;
 };
 
+// Persisted /documents paths are identifiers, not public download endpoints.
+export const getPrivateDocumentKey = (value) => {
+  try {
+    const url = new URL(value, `${SOCKET_URL}/`);
+    const allowedHosts = new Set([new URL(SOCKET_URL).host, "api.onetrue.ph", "localhost:3000", "127.0.0.1:3000"]);
+    if (!allowedHosts.has(url.host) || !url.pathname.startsWith("/documents/") || url.search || url.hash) return null;
+    const key = decodeURIComponent(url.pathname.slice("/documents/".length));
+    return key;
+  } catch { return null; }
+};
+
+export const requestDocumentUrl = async (key) => {
+  const { data } = await api.post("/documents/access", { key });
+  if (!data?.success || !data.url) throw new Error("The document could not be opened.");
+  const target = new URL(data.url, `${SOCKET_URL}/`);
+  const apiOrigin = new URL(SOCKET_URL).origin;
+  if (!(target.origin === apiOrigin && target.pathname === "/api/documents/download") && !(target.protocol === "https:" && /^[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/i.test(target.hostname))) {
+    throw new Error("Unexpected document download destination.");
+  }
+  return target.href;
+};
+
 export const TOKEN_KEY = "otli_token";
 export const USER_KEY = "otli_user";
 

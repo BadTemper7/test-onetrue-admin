@@ -61,7 +61,7 @@ const DashboardPeriodControls = ({
     <div className="space-y-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
-          <div role="group" aria-label="Dashboard period" className="inline-flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-1">
+          <div role="group" aria-label="Dashboard period" className="otli-dashboard-period-tabs rounded-xl bg-slate-100 p-1">
             {OPTIONS.map(({ value, label }) => {
               const active = selectedPeriod === value;
               return (
@@ -75,13 +75,13 @@ const DashboardPeriodControls = ({
           </div>
           {customSelected && (
             <>
-              <div className="min-w-[155px] flex-1 sm:flex-none">
+              <div className="min-w-0 flex-1 sm:min-w-[155px] sm:flex-none">
                 <ModernDateInput label="Start date" type="date" value={draftRange.startDate}
                   onChange={(event) => setDraftRange((current) => ({ ...current, startDate: event.target.value }))}
                   max={draftRange.endDate < today ? draftRange.endDate : today}
                   clearable={false} disabled={loading} placeholder="From" variant="compact" />
               </div>
-              <div className="min-w-[155px] flex-1 sm:flex-none">
+              <div className="min-w-0 flex-1 sm:min-w-[155px] sm:flex-none">
                 <ModernDateInput label="End date" type="date" value={draftRange.endDate}
                   onChange={(event) => setDraftRange((current) => ({ ...current, endDate: event.target.value }))}
                   min={draftRange.startDate} max={today}

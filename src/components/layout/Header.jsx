@@ -9,9 +9,11 @@ import {
   FiChevronDown,
   FiCheck,
   FiInbox,
+  FiX,
 } from "react-icons/fi";
 import { useAuthStore } from "../../stores/authStore";
 import { useClickOutside } from "../../hooks/useClickOutside";
+import { useNotificationFeed } from "../../hooks/useNotificationFeed";
 
 const notificationLabels = {
   "client:registered": "New client registration",
@@ -40,6 +42,8 @@ const notificationLabels = {
   "booking:overstay_billing_recomputed": "Overstay billing recomputed",
   "booking:completed": "Container released",
 };
+
+const persistentEvents = new Set(["booking:submitted", "booking:resubmitted", "booking:payment_submitted", "booking:gate_out_requested", "booking:gate_out_reversal_requested"]);
 
 const notificationRoute = (type) => {
   if (type.startsWith("client:")) return "/accounts/client-verification";
@@ -72,6 +76,8 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
   const logout = useAuthStore((state) => state.logout);
   const [openMenu, setOpenMenu] = useState(null);
   const [readIds, setReadIds] = useState([]);
+  const { notifications: savedNotifications, unreadCount: savedUnread, notificationLoading, notificationError,
+    notificationToast, dismissNotificationToast, loadNotifications, markNotificationRead, handleMarkAllRead } = useNotificationFeed({ userId: user?.id, portal: "admin" });
   const notificationRef = useRef(null);
   const profileRef = useRef(null);
 
@@ -86,43 +92,52 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
     navigate("/login", { replace: true });
   };
 
-  const notifications = useMemo(
-    () =>
-      realtimeEvents
-        .filter((event) => notificationLabels[event.type])
-        .slice(0, 12)
-        .map((event) => {
-          const id = `${event.type}-${event.time}`;
-          const reference = getEventReference(event.payload);
-          return {
-            id,
-            title: notificationLabels[event.type],
-            detail: reference ? String(reference) : "Open the related module to review.",
-            time: new Date(event.time).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            read: readIds.includes(id),
-            route: notificationRoute(event.type),
-          };
-        }),
-    [readIds, realtimeEvents],
-  );
-
-  const unreadCount = notifications.filter((notification) => !notification.read).length;
+  // Client requests are persisted, so never show their socket events twice.
+  const notifications = useMemo(() => {
+    const saved = savedNotifications.map((item) => ({
+      id: item.id, title: item.title, detail: item.bookingReference || item.containerNumber || item.message,
+      time: new Date(item.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" }),
+      timestamp: Date.parse(item.createdAt) || 0, read: item.isRead, route: item.actionPath, saved: item,
+    }));
+    const transient = realtimeEvents.filter((event) => notificationLabels[event.type] && !persistentEvents.has(event.type)).map((event) => {
+      const id = `${event.type}-${event.time}`;
+      return { id, title: notificationLabels[event.type], detail: String(getEventReference(event.payload) || "Open the related module to review."),
+        time: new Date(event.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: Date.parse(event.time) || 0, read: readIds.includes(id), route: notificationRoute(event.type) };
+    });
+    return [...saved, ...transient].sort((a, b) => b.timestamp - a.timestamp);
+  }, [savedNotifications, readIds, realtimeEvents]);
+  const unreadCount = savedUnread + notifications.filter((item) => !item.saved && !item.read).length;
 
   const toggleMenu = (menuName) => {
     setOpenMenu((current) => (current === menuName ? null : menuName));
   };
 
   const markAllRead = () => {
-    setReadIds((current) => [
-      ...new Set([...current, ...notifications.map((notification) => notification.id)]),
-    ]);
+    setReadIds((current) => [...new Set([...current, ...notifications.filter((item) => !item.saved).map((item) => item.id)])]);
+    void handleMarkAllRead();
+  };
+
+  const openNotification = (notification) => {
+    if (notification.saved) void markNotificationRead(notification.saved);
+    else setReadIds((current) => current.includes(notification.id) ? current : [...current, notification.id]);
+    setOpenMenu(null);
+    dismissNotificationToast();
+    if (notification.route?.startsWith("/") && !notification.route.startsWith("//")) navigate(notification.route);
   };
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+      {notificationToast && (
+        <div role="status" className="fixed right-4 top-20 z-[80] flex w-[min(24rem,calc(100vw-2rem))] items-start gap-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-xl">
+          <FiBell className="mt-1 shrink-0 text-emerald-700" />
+          <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openNotification({ saved: notificationToast, route: notificationToast.actionPath })}>
+            <p className="text-sm font-bold text-slate-900">{notificationToast.title}</p>
+            <p className="mt-1 text-xs text-slate-600">{notificationToast.bookingReference || notificationToast.message}</p>
+          </button>
+          <button type="button" aria-label="Dismiss notification" onClick={dismissNotificationToast}><FiX /></button>
+        </div>
+      )}
       <div className="px-4 py-3 md:px-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
@@ -147,10 +162,11 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
 
             <div className="relative" ref={notificationRef}>
               <button
-                onClick={() => toggleMenu("notifications")}
+                onClick={() => { toggleMenu("notifications"); if (openMenu !== "notifications") void loadNotifications({ silent: true }); }}
                 className="relative rounded-md p-2 transition-colors hover:bg-yard-fog"
                 aria-expanded={openMenu === "notifications"}
                 aria-label="Notifications"
+                title={connected ? "Realtime connected" : "Realtime unavailable; automatic sync enabled"}
               >
                 <FiBell className="h-5 w-5 text-slate-600" />
                 {unreadCount > 0 && (
@@ -161,11 +177,11 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
               </button>
 
               {openMenu === "notifications" && (
-                <div className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                <div className="otli-notification-menu absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
                   <div className="flex items-center justify-between border-b border-slate-200 p-4">
                     <div>
                       <h3 className="text-sm font-black text-slate-950">Notifications</h3>
-                      <p className="mt-0.5 text-xs font-semibold text-slate-500">Only items that require admin attention are shown.</p>
+                      <p className="mt-0.5 text-xs font-semibold text-slate-500">Booking requests and operational updates.</p>
                     </div>
                     {notifications.length > 0 && unreadCount > 0 && (
                       <button
@@ -178,8 +194,9 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
                     )}
                   </div>
 
-                  <div className="max-h-96 overflow-y-auto">
-                    {notifications.length === 0 ? (
+                  <div className="otli-notification-menu-list max-h-96 overflow-y-auto">
+                    {notificationError && <p className="px-4 py-2 text-xs text-red-700">{notificationError} <button type="button" className="underline" onClick={() => loadNotifications()}>Retry</button></p>}
+                    {notificationLoading && !notifications.length ? <p className="p-4 text-sm text-slate-500">Loading notifications...</p> : notifications.length === 0 ? (
                       <div className="px-5 py-10 text-center">
                         <FiInbox className="mx-auto h-8 w-8 text-slate-300" />
                         <p className="mt-3 text-sm font-black text-slate-700">No action-required notifications</p>
@@ -190,13 +207,7 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
                         <button
                           type="button"
                           key={notification.id}
-                          onClick={() => {
-                            setReadIds((current) =>
-                              current.includes(notification.id) ? current : [...current, notification.id],
-                            );
-                            setOpenMenu(null);
-                            navigate(notification.route);
-                          }}
+                          onClick={() => openNotification(notification)}
                           className={`block w-full border-b border-slate-100 p-4 text-left transition-colors last:border-b-0 hover:bg-slate-50 ${
                             notification.read ? "bg-white" : "bg-emerald-50/60"
                           }`}
@@ -228,7 +239,7 @@ const Header = ({ toggleSidebar, toggleMobileSidebar, connected = false, realtim
                   <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${connected ? "bg-emerald-500" : "bg-slate-400"}`} />
                 </div>
                 <div className="hidden text-left md:block">
-                  <p className="text-sm font-display leading-tight text-slate-800">{user?.name || "Admin User"}</p>
+                  <p className="otli-header-account-name text-sm font-display leading-tight text-slate-800">{user?.name || "Admin User"}</p>
                   <p className="text-[11px] font-mono capitalize leading-tight text-slate-400">
                     {user?.role?.replaceAll("_", " ") || "Administrator"}
                   </p>

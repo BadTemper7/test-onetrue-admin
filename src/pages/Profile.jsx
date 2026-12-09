@@ -1,3 +1,4 @@
+import SecureFileLink from "../lib/SecureFileLink";
 import { useEffect, useState } from "react";
 import {
   FiAlertCircle,
@@ -189,10 +190,10 @@ const Profile = () => {
         <h2 className="flex items-center gap-2 font-semibold text-slate-800"><FiFileText className="text-emerald-600" /> Submitted documents</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(user?.documents || []).map((document) => (
-            <a key={`${document.type}-${document.url}`} href={resolveFileUrl(document.secureUrl || document.url)} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/40">
+            <SecureFileLink key={`${document.type}-${document.url}`} href={resolveFileUrl(document.secureUrl || document.url)} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/40">
               <p className="font-medium text-slate-700">{document.label}</p>
               <p className="mt-1 truncate text-xs text-slate-500">{document.fileName}</p>
-            </a>
+            </SecureFileLink>
           ))}
           {(user?.documents || []).length === 0 && <p className="text-sm text-slate-500">No documents available.</p>}
         </div>

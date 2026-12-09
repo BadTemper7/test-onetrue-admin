@@ -24,6 +24,7 @@ import TableLoadingRow from "../components/table/TableLoadingRow";
 import { useAuthStore } from "../stores/authStore";
 import { useAdminDashboardStore } from "../stores/adminDashboardStore";
 import { usePagination } from "../hooks/usePagination";
+import YardSelect from "../components/ui/YardSelect";
 
 const periodLabel = {
   daily: "Daily",
@@ -234,6 +235,8 @@ const Dashboard = () => {
   const user = useAuthStore((state) => state.user);
   const {
     period,
+    yardId,
+    setYardId,
     customRange,
     metrics,
     bookingSummary,
@@ -307,7 +310,7 @@ const Dashboard = () => {
       icon: FiTruck,
     },
     {
-      label: "Pending client accounts",
+      label: "Pending client accounts (all yards)",
       value: pendingClients || 0,
       icon: FiUserCheck,
     },
@@ -316,8 +319,8 @@ const Dashboard = () => {
   return (
     <div className="space-y-8">
       {/* Hero + period toolbar */}
-      <div>
-        <section className="relative overflow-hidden rounded-3xl bg-yard-navy px-6 pb-20 pt-8 text-white md:px-10 md:pt-10">
+      <div className="space-y-4">
+        <section className="relative overflow-hidden rounded-3xl bg-yard-navy px-6 py-6 text-white md:px-8 md:py-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl"
@@ -368,7 +371,11 @@ const Dashboard = () => {
           </div>
         </section>
 
-        <div className={`${card} relative z-10 -mt-12 mx-4 p-4 md:mx-8`}>
+        <div className={`${card} otli-dashboard-toolbar space-y-4`}>
+          <div className="otli-yard-filter-panel">
+            <YardSelect label="Yard overview" value={yardId} onChange={setYardId} />
+            <div className="otli-yard-filter-copy"><strong>Dashboard scope</strong>Operations and revenue reflect the selected yard. Unassigned requests appear under All Yards only. Account and email metrics remain company-wide.</div>
+          </div>
           <DashboardPeriodControls
             period={period}
             customRange={customRange}
@@ -596,7 +603,7 @@ const Dashboard = () => {
                 Recent accounts
               </h2>
               <p className="text-sm text-slate-500">
-                Latest admin and client records
+                Latest admin and client records (company-wide)
               </p>
             </div>
             <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
